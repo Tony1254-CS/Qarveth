@@ -163,8 +163,7 @@ function SilkShaderBackdrop({
 }
 
 /**
- * Multi-plane Architectural Gyroscope + Exploded-View Depth Shards.
- * Responds to both pointer stereo parallax and sticky runway scroll scrub.
+ * Multi-plane Architectural Gyroscope — adapts scale & X origin for Phone, Tablet, and Desktop.
  */
 function ArchitecturalSculpture({
   mouseRef,
@@ -173,6 +172,7 @@ function ArchitecturalSculpture({
   mouseRef: React.MutableRefObject<{ x: number; y: number }>;
   scrollProgRef: React.MutableRefObject<number>;
 }) {
+  const { viewport } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const ring1Ref = useRef<THREE.Mesh>(null);
   const ring2Ref = useRef<THREE.Mesh>(null);
@@ -184,11 +184,17 @@ function ArchitecturalSculpture({
     const dt = Math.min(delta, 0.05);
     const t = state.clock.getElapsedTime();
     const s = scrollProgRef.current;
+    const isCompact = viewport.width < 6.8;
+
+    const baseX = isCompact ? 0 : Math.min(2.05, viewport.width * 0.21);
+    const baseY = isCompact ? -0.15 : 0.05;
+    const baseScale = isCompact ? Math.max(0.62, Math.min(0.84, viewport.width * 0.135)) : 1;
 
     if (rootRef.current) {
-      const targetX = 1.95 - s * 1.45;
-      const targetScale = 1 + s * 0.52;
+      const targetX = baseX - (isCompact ? 0 : s * 1.4);
+      const targetScale = baseScale * (1 + s * 0.45);
       rootRef.current.position.x += (targetX - rootRef.current.position.x) * Math.min(1, dt * 5);
+      rootRef.current.position.y += (baseY - rootRef.current.position.y) * Math.min(1, dt * 5);
       rootRef.current.scale.setScalar(
         rootRef.current.scale.x + (targetScale - rootRef.current.scale.x) * Math.min(1, dt * 5)
       );
@@ -214,7 +220,6 @@ function ArchitecturalSculpture({
       ring3Ref.current.rotation.x = -0.45 + Math.sin(t * 0.25) * 0.2;
     }
 
-    // Radial parallax separation of floating crystalline shards on scroll
     shardRefs.current.forEach((mesh, idx) => {
       if (!mesh) return;
       const cfg = DEPTH_SHARDS[idx];
@@ -231,7 +236,6 @@ function ArchitecturalSculpture({
 
   return (
     <group ref={rootRef} position={[1.95, 0.05, 0]}>
-      {/* Sculpted Crystalline Torus-Knot Core */}
       <mesh ref={coreRef}>
         <torusKnotGeometry args={[0.92, 0.24, 140, 28, 2, 3]} />
         <meshStandardMaterial
@@ -243,13 +247,11 @@ function ArchitecturalSculpture({
         />
       </mesh>
 
-      {/* Precision Hairline Wireframe Shell */}
       <mesh scale={1.06}>
         <icosahedronGeometry args={[1.55, 1]} />
         <meshBasicMaterial color="#A79AF0" wireframe transparent opacity={0.11} />
       </mesh>
 
-      {/* Machined Orbital Gyroscope Rings */}
       <mesh ref={ring1Ref}>
         <torusGeometry args={[1.95, 0.016, 16, 120]} />
         <meshStandardMaterial color="#DDD4C6" metalness={0.85} roughness={0.2} />
@@ -265,7 +267,6 @@ function ArchitecturalSculpture({
         <meshBasicMaterial color="#ECEBE8" transparent opacity={0.22} />
       </mesh>
 
-      {/* Multi-plane depth octahedron nodes */}
       {DEPTH_SHARDS.map((shard, idx) => (
         <mesh
           key={shard.phase}
@@ -348,7 +349,6 @@ export function Hero() {
     offset: ['start start', 'end start'],
   });
 
-  // Multi-speed split-plane parallax layers for unmistakable optical depth on scroll
   const logoY = useTransform(scrollYProgress, [0, 1], [0, -34]);
   const headlineY = useTransform(scrollYProgress, [0, 1], [0, -118]);
   const taglineY = useTransform(scrollYProgress, [0, 1], [0, -78]);
@@ -389,7 +389,7 @@ export function Hero() {
             position: 'absolute',
             inset: 0,
             zIndex: 1,
-            background: 'linear-gradient(100deg, rgba(8, 9, 13, 0.88) 0%, rgba(8, 9, 13, 0.56) 46%, rgba(8, 9, 13, 0.14) 85%)',
+            background: 'linear-gradient(100deg, rgba(8, 9, 13, 0.88) 0%, rgba(8, 9, 13, 0.56) 46%, rgba(8, 9, 13, 0.18) 88%)',
             pointerEvents: 'none',
           }}
         />
@@ -454,20 +454,10 @@ export function Hero() {
                   style={{
                     fontSize: 'clamp(22px, 2.3vw, 29px)',
                     color: '#DDD4C6',
-                    marginBottom: '18px',
+                    marginBottom: '26px',
                   }}
                 >
                   Intelligence. Without Limits.
-                </motion.p>
-
-                <motion.p
-                  className="body-lg"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.34, duration: 0.65 }}
-                  style={{ maxWidth: 510, marginBottom: '30px' }}
-                >
-                  A software, AI, and security engineering studio crafting resilient systems with architectural precision.
                 </motion.p>
               </motion.div>
 
@@ -476,7 +466,7 @@ export function Hero() {
                   className="hero-pillars"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4, duration: 0.55 }}
+                  transition={{ delay: 0.36, duration: 0.55 }}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -486,7 +476,7 @@ export function Hero() {
                     background: 'rgba(14, 16, 23, 0.65)',
                     border: '1px solid var(--color-border-bright)',
                     backdropFilter: 'blur(12px)',
-                    marginBottom: '32px',
+                    marginBottom: '30px',
                   }}
                 >
                   {PILLARS.map((p, idx) => (
@@ -518,7 +508,7 @@ export function Hero() {
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.46, duration: 0.55 }}
+                  transition={{ delay: 0.42, duration: 0.55 }}
                   style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}
                 >
                   <a
@@ -562,7 +552,7 @@ export function Hero() {
               </motion.div>
             </div>
 
-            <div aria-hidden="true" style={{ minHeight: 220 }} />
+            <div aria-hidden="true" style={{ minHeight: 160 }} />
           </div>
         </motion.div>
 

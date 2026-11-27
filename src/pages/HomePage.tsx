@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Compass, Cpu, Layers, ShieldCheck } from 'lucide-react';
 import { Hero } from '../components/Hero';
 import { Process } from '../components/Process';
-import { SpotlightCard } from '../components/SpotlightCard';
+import { FlipCard3D } from '../components/FlipCard3D';
 import { useRouter } from '../router';
 import {
   ENGINEERING_INSIGHTS,
@@ -19,7 +19,7 @@ import {
 gsap.registerPlugin(ScrollTrigger);
 
 const THESIS_TEXT =
-  'Most software slows down six months after launch because foundations were rushed. At QARVETH, we engineer architectures that hold under real load — owned completely by you.';
+  'Software systems engineered to endure real load — built clean-room and owned completely by you.';
 
 const THESIS_WORDS = THESIS_TEXT.split(' ');
 
@@ -46,11 +46,11 @@ export function HomePage() {
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const practiceNumRef = useRef<HTMLSpanElement>(null);
   const blueprintsRef = useRef<HTMLElement>(null);
   const notesRef = useRef<HTMLElement>(null);
 
-  const [activePractice, setActivePractice] = useState(0);
-  const [activeBlueprint, setActiveBlueprint] = useState<string>(REFERENCE_BLUEPRINTS[0]?.id ?? '');
+  const [activeBlueprint, setActiveBlueprint] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -66,7 +66,7 @@ export function HomePage() {
             { opacity: 0.14 },
             {
               opacity: 1,
-              stagger: 0.045,
+              stagger: 0.055,
               ease: 'none',
               scrollTrigger: {
                 trigger: thesisRef.current,
@@ -121,21 +121,20 @@ export function HomePage() {
         ScrollTrigger.create({
           onUpdate: (self) => {
             const vel = Math.abs(self.getVelocity());
-            const boost = gsap.utils.clamp(1, 3.8, 1 + vel / 550);
+            const boost = gsap.utils.clamp(1, 3.6, 1 + vel / 550);
             marqueeTween.timeScale(self.direction >= 0 ? boost : -boost);
           },
         });
       }
 
-      // 4. Desktop-only pinned horizontal capabilities runway with velocity skew & depth parallax
+      // 4. Desktop-only (> 1024px) pinned horizontal capabilities runway with velocity skew
       const mm = gsap.matchMedia();
-      mm.add('(min-width: 961px)', () => {
+      mm.add('(min-width: 1025px)', () => {
         const section = runwayRef.current;
         const viewport = viewportRef.current;
         const track = trackRef.current;
         if (section && viewport && track) {
           const cards = track.querySelectorAll<HTMLElement>('.horizontal-panel');
-          const numMarks = track.querySelectorAll<HTMLElement>('.panel-watermark-num');
           const setSkew = gsap.quickTo(cards, 'skewX', { duration: 0.35, ease: 'power2.out' });
           const getDistance = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
 
@@ -150,6 +149,7 @@ export function HomePage() {
               scrub: 1,
               anticipatePin: 1,
               invalidateOnRefresh: true,
+              refreshPriority: 1,
               onUpdate: (self) => {
                 if (progressBarRef.current) {
                   progressBarRef.current.style.transform = `scaleX(${Math.max(0.05, self.progress)})`;
@@ -158,13 +158,12 @@ export function HomePage() {
                   SERVICE_PRACTICES.length - 1,
                   Math.floor(self.progress * SERVICE_PRACTICES.length)
                 );
-                setActivePractice(idx);
+                if (practiceNumRef.current) {
+                  practiceNumRef.current.textContent = `0${idx + 1}`;
+                }
 
-                const skew = gsap.utils.clamp(-3.2, 3.2, self.getVelocity() / -480);
+                const skew = gsap.utils.clamp(-2.8, 2.8, self.getVelocity() / -520);
                 setSkew(skew);
-                numMarks.forEach((mark) => {
-                  mark.style.transform = `translate3d(${((0.5 - self.progress) * 28).toFixed(1)}px, 0, 0)`;
-                });
               },
               onScrubComplete: () => {
                 setSkew(0);
@@ -173,11 +172,11 @@ export function HomePage() {
           });
         }
 
-        // Staggered column parallax on Engineering Notes on desktop
+        // Balanced row parallax on 2x2 Engineering Notes grid
         if (notesRef.current) {
           const noteCards = notesRef.current.querySelectorAll<HTMLElement>('.note-parallax-card');
           noteCards.forEach((card, i) => {
-            const offset = i === 1 ? -26 : 26;
+            const offset = i < 2 ? -12 : 12;
             gsap.fromTo(
               card,
               { y: offset },
@@ -195,29 +194,17 @@ export function HomePage() {
           });
         }
       });
-
-      // 5. Stagger reveal on architectural blueprint index rows
-      if (blueprintsRef.current) {
-        const rows = blueprintsRef.current.querySelectorAll<HTMLElement>('.blueprint-row');
-        if (rows.length > 0) {
-          gsap.from(rows, {
-            y: 26,
-            opacity: 0,
-            stagger: 0.08,
-            duration: 0.7,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: blueprintsRef.current,
-              start: 'top 80%',
-              once: true,
-            },
-          });
-        }
-      }
     }, rootRef);
 
-    return () => ctx.revert();
+    const rafId = window.requestAnimationFrame(() => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ctx.revert();
+    };
   }, []);
 
   return (
@@ -225,7 +212,7 @@ export function HomePage() {
       {/* Chapter 1: 175vh Sticky WebGL Silk Shader + Multi-Plane 3D Gyroscope Runway */}
       <Hero />
 
-      {/* Chapter 2: Scrubbed Word-by-Word Editorial Thesis + Depth Watermark */}
+      {/* Chapter 2: Scrubbed Word-by-Word Editorial Thesis */}
       <section
         ref={thesisRef}
         id="thesis"
@@ -253,7 +240,7 @@ export function HomePage() {
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: 12,
-              marginBottom: 40,
+              marginBottom: 36,
             }}
           >
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
@@ -286,12 +273,12 @@ export function HomePage() {
             style={{
               fontFamily: 'var(--font-display)',
               fontWeight: 500,
-              fontSize: 'clamp(24px, 3.6vw, 48px)',
+              fontSize: 'clamp(24px, 3.7vw, 50px)',
               lineHeight: 1.24,
               letterSpacing: '-0.025em',
-              maxWidth: '24ch',
+              maxWidth: '22ch',
               color: 'var(--color-fg)',
-              marginBottom: 48,
+              marginBottom: 42,
             }}
           >
             {THESIS_WORDS.map((word, idx) => (
@@ -302,7 +289,7 @@ export function HomePage() {
                   display: 'inline-block',
                   marginRight: '0.28em',
                   color:
-                    word === 'QARVETH,' || word === 'completely' || word === 'you.'
+                    word === 'clean-room' || word === 'completely' || word === 'you.'
                       ? 'var(--color-champagne)'
                       : 'var(--color-fg)',
                 }}
@@ -319,7 +306,7 @@ export function HomePage() {
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: 20,
-              paddingTop: 28,
+              paddingTop: 26,
               borderTop: '1px solid var(--color-border)',
             }}
           >
@@ -341,7 +328,7 @@ export function HomePage() {
               className="btn btn-secondary mag"
               style={{ padding: '10px 18px', fontSize: 13 }}
             >
-              Read Studio Charter
+              Studio Charter
               <ArrowUpRight size={14} />
             </button>
           </div>
@@ -396,12 +383,11 @@ export function HomePage() {
         </div>
       </div>
 
-      {/* Chapter 3: Pinned Horizontal Capabilities Runway with Velocity Skew & 3D Card Depth */}
+      {/* Chapter 3: Pinned Horizontal Capabilities Runway — Minimal 180° 3D Flip Cards */}
       <section
         ref={runwayRef}
         id="capabilities"
         style={{
-          overflow: 'hidden',
           paddingTop: 'clamp(72px, 9vw, 112px)',
           paddingBottom: 'clamp(72px, 9vw, 112px)',
           borderBottom: '1px solid var(--color-border)',
@@ -425,7 +411,7 @@ export function HomePage() {
               <h2 className="display-lg" style={{ maxWidth: 620 }}>
                 Five disciplines.{' '}
                 <span className="serif-editorial" style={{ fontWeight: 400, color: 'var(--color-champagne)' }}>
-                  Engineered to interlock.
+                  Rotate to inspect.
                 </span>
               </h2>
             </div>
@@ -441,7 +427,7 @@ export function HomePage() {
                     marginBottom: 8,
                   }}
                 >
-                  0{activePractice + 1}{' '}
+                  <span ref={practiceNumRef}>01</span>{' '}
                   <span style={{ color: 'var(--color-fg-subtle)' }}>/ 0{SERVICE_PRACTICES.length}</span>
                 </div>
                 <div
@@ -483,174 +469,17 @@ export function HomePage() {
             <div ref={trackRef} className="capabilities-track">
               {SERVICE_PRACTICES.map((practice) => (
                 <div key={practice.slug} className="horizontal-panel">
-                  <SpotlightCard
-                    cursorLabel="OPEN"
-                    onClick={() => navigate(`/services/${practice.slug}`)}
-                    style={{
-                      padding: 'clamp(24px, 3vw, 34px)',
-                      height: '100%',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div style={{ position: 'relative' }}>
-                      <span
-                        className="panel-watermark-num"
-                        aria-hidden="true"
-                        style={{
-                          position: 'absolute',
-                          top: -12,
-                          right: -4,
-                          fontFamily: 'var(--font-display)',
-                          fontWeight: 700,
-                          fontSize: 78,
-                          lineHeight: 1,
-                          color: 'transparent',
-                          WebkitTextStroke: '1px rgba(236, 235, 232, 0.065)',
-                          pointerEvents: 'none',
-                          userSelect: 'none',
-                          transition: 'transform 0.15s linear',
-                        }}
-                      >
-                        {practice.num}
-                      </span>
-
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          marginBottom: 22,
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: 12,
-                            letterSpacing: '0.16em',
-                            color: 'var(--color-iris-soft)',
-                          }}
-                        >
-                          PRACTICE {practice.num}
-                        </span>
-                        <span
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: 11,
-                            padding: '4px 10px',
-                            borderRadius: 100,
-                            border: '1px solid var(--color-border-bright)',
-                            background: 'rgba(8, 9, 13, 0.65)',
-                            color: 'var(--color-fg-muted)',
-                          }}
-                        >
-                          {practice.typicalTimeline}
-                        </span>
-                      </div>
-
-                      <h3 className="display-md" style={{ marginBottom: 8 }}>
-                        {practice.title}
-                      </h3>
-                      <p
-                        className="serif-editorial"
-                        style={{
-                          fontSize: 18,
-                          color: 'var(--color-champagne)',
-                          marginBottom: 16,
-                        }}
-                      >
-                        {practice.tagline}
-                      </p>
-                      <p className="body-md" style={{ marginBottom: 22 }}>
-                        {practice.summary}
-                      </p>
-
-                      <div
-                        style={{
-                          borderTop: '1px solid var(--color-border)',
-                          paddingTop: 18,
-                          marginBottom: 20,
-                        }}
-                      >
-                        <div className="label" style={{ marginBottom: 10, fontSize: 10 }}>
-                          Core Deliverables
-                        </div>
-                        <ul
-                          style={{
-                            listStyle: 'none',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 8,
-                          }}
-                        >
-                          {practice.deliverables.slice(0, 3).map((item) => (
-                            <li
-                              key={item}
-                              style={{
-                                display: 'flex',
-                                alignItems: 'flex-start',
-                                gap: 10,
-                                fontSize: 13.5,
-                                color: 'var(--color-fg-silver)',
-                              }}
-                            >
-                              <span style={{ color: 'var(--color-iris-soft)', fontFamily: 'var(--font-mono)' }}>
-                                ↳
-                              </span>
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 12,
-                        paddingTop: 16,
-                        borderTop: '1px solid var(--color-border)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        {practice.stack.slice(0, 3).map((tech) => (
-                          <span
-                            key={tech}
-                            style={{
-                              fontFamily: 'var(--font-mono)',
-                              fontSize: 11,
-                              padding: '3px 9px',
-                              borderRadius: 6,
-                              background: 'rgba(255, 255, 255, 0.03)',
-                              border: '1px solid var(--color-border)',
-                              color: 'var(--color-fg-muted)',
-                            }}
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          fontSize: 13,
-                          fontWeight: 500,
-                          color: 'var(--color-fg)',
-                        }}
-                      >
-                        Open Practice Spec
-                        <ArrowRight size={14} />
-                      </span>
-                    </div>
-                  </SpotlightCard>
+                  <FlipCard3D
+                    eyebrow={`Practice ${practice.num}`}
+                    title={practice.title}
+                    watermark={practice.num}
+                    backSummary={practice.tagline}
+                    backPoints={practice.deliverables}
+                    backTags={practice.stack}
+                    ctaLabel="Open Practice"
+                    cursorLabel="FLIP"
+                    onAction={() => navigate(`/services/${practice.slug}`)}
+                  />
                 </div>
               ))}
             </div>
@@ -658,8 +487,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Chapter 4: Hover-Reveal Reference Architectures Index with Smooth Spring Drawers */}
-      <section ref={blueprintsRef} id="blueprints" style={{ overflow: 'hidden' }}>
+      {/* Chapter 4: Minimal Reference Architectures Index */}
+      <section ref={blueprintsRef} id="blueprints" style={{ overflowX: 'clip' }}>
         <div
           className="parallax-watermark"
           data-parallax="-90"
@@ -677,7 +506,7 @@ export function HomePage() {
               alignItems: 'flex-end',
               flexWrap: 'wrap',
               gap: 20,
-              marginBottom: 48,
+              marginBottom: 42,
             }}
           >
             <div>
@@ -685,9 +514,9 @@ export function HomePage() {
                 03 — Reference Blueprints
               </div>
               <h2 className="display-lg" style={{ maxWidth: 680 }}>
-                Honest technical blueprints,{' '}
+                Honest topologies.{' '}
                 <span className="serif-editorial" style={{ fontWeight: 400, color: 'var(--color-champagne)' }}>
-                  not invented vanity metrics.
+                  Zero vanity claims.
                 </span>
               </h2>
             </div>
@@ -699,12 +528,15 @@ export function HomePage() {
               className="btn btn-secondary mag"
               style={{ padding: '10px 18px', fontSize: 13 }}
             >
-              Inspect Interactive Topologies
+              Interactive Topologies
               <ArrowUpRight size={14} />
             </button>
           </div>
 
-          <div style={{ borderTop: '1px solid var(--color-border)' }}>
+          <div
+            onMouseLeave={() => setActiveBlueprint(null)}
+            style={{ borderTop: '1px solid var(--color-border)' }}
+          >
             {REFERENCE_BLUEPRINTS.map((bp) => {
               const isOpen = activeBlueprint === bp.id;
               return (
@@ -714,10 +546,10 @@ export function HomePage() {
                   data-active={isOpen}
                   className="blueprint-row hover-line-sweep"
                   onMouseEnter={() => setActiveBlueprint(bp.id)}
-                  onClick={() => setActiveBlueprint(bp.id)}
+                  onClick={() => setActiveBlueprint(isOpen ? null : bp.id)}
                   style={{
                     borderBottom: '1px solid var(--color-border)',
-                    padding: '26px 0',
+                    padding: '24px 0',
                     cursor: 'pointer',
                     transition: 'background 0.35s ease',
                     background: isOpen
@@ -725,14 +557,7 @@ export function HomePage() {
                       : 'transparent',
                   }}
                 >
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'minmax(64px, auto) minmax(0, 1fr) auto',
-                      alignItems: 'center',
-                      gap: '16px 28px',
-                    }}
-                  >
+                  <div className="blueprint-row-header">
                     <span
                       style={{
                         fontFamily: 'var(--font-mono)',
@@ -747,14 +572,14 @@ export function HomePage() {
 
                     <div
                       style={{
-                        transform: isOpen ? 'translateX(10px)' : 'translateX(0px)',
+                        transform: isOpen ? 'translateX(8px)' : 'translateX(0px)',
                         transition: 'transform 0.42s var(--ease-expo)',
                       }}
                     >
                       <div
                         style={{
                           fontFamily: 'var(--font-mono)',
-                          fontSize: 11,
+                          fontSize: 10.5,
                           letterSpacing: '0.14em',
                           textTransform: 'uppercase',
                           color: 'var(--color-champagne)',
@@ -767,7 +592,7 @@ export function HomePage() {
                         style={{
                           fontFamily: 'var(--font-display)',
                           fontWeight: 500,
-                          fontSize: 'clamp(18px, 2.2vw, 26px)',
+                          fontSize: 'clamp(18px, 2.2vw, 25px)',
                           lineHeight: 1.2,
                           color: isOpen ? '#FFFFFF' : 'var(--color-fg)',
                           transition: 'color 0.25s ease',
@@ -783,12 +608,11 @@ export function HomePage() {
                         e.stopPropagation();
                         navigate('/solutions');
                       }}
-                      className="btn btn-secondary"
+                      className="btn btn-secondary blueprint-row-action"
                       style={{
                         padding: '9px 16px',
                         fontSize: 12.5,
                         borderColor: isOpen ? 'rgba(167, 154, 240, 0.5)' : 'var(--color-border)',
-                        transform: isOpen ? 'translateY(-1px)' : 'none',
                       }}
                     >
                       Inspect Topology
@@ -809,47 +633,36 @@ export function HomePage() {
                         <div
                           className="two-col-asymmetric"
                           style={{
-                            marginTop: 22,
-                            paddingTop: 20,
+                            marginTop: 20,
+                            paddingTop: 18,
                             paddingLeft: 'clamp(0px, 6vw, 92px)',
                             borderTop: '1px dashed var(--color-border)',
                           }}
                         >
-                          <div>
-                            <p className="body-md" style={{ marginBottom: 14 }}>
-                              {bp.problemSolved}
-                            </p>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                              {bp.stack.map((tech) => (
-                                <span
-                                  key={tech}
-                                  style={{
-                                    fontFamily: 'var(--font-mono)',
-                                    fontSize: 11,
-                                    padding: '3px 9px',
-                                    borderRadius: 6,
-                                    background: 'rgba(255, 255, 255, 0.03)',
-                                    border: '1px solid var(--color-border)',
-                                    color: 'var(--color-fg-silver)',
-                                  }}
-                                >
-                                  {tech}
-                                </span>
-                              ))}
-                            </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignContent: 'start' }}>
+                            {bp.stack.map((tech) => (
+                              <span
+                                key={tech}
+                                style={{
+                                  fontFamily: 'var(--font-mono)',
+                                  fontSize: 11,
+                                  padding: '4px 10px',
+                                  borderRadius: 6,
+                                  background: 'rgba(255, 255, 255, 0.03)',
+                                  border: '1px solid var(--color-border)',
+                                  color: 'var(--color-fg-silver)',
+                                }}
+                              >
+                                {tech}
+                              </span>
+                            ))}
                           </div>
 
-                          <div
-                            style={{
-                              display: 'grid',
-                              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                              gap: 10,
-                            }}
-                          >
+                          <div className="blueprint-layer-grid">
                             {bp.layers.map((layer) => (
                               <motion.div
                                 key={layer.id}
-                                whileHover={{ y: -3, borderColor: 'rgba(167, 154, 240, 0.45)' }}
+                                whileHover={{ y: -2, borderColor: 'rgba(167, 154, 240, 0.45)' }}
                                 transition={{ duration: 0.2 }}
                                 style={{
                                   padding: '12px 14px',
@@ -887,7 +700,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Chapter 5A: Architectural Governance Strip (Vertical Manuscript Hairlines) */}
+      {/* Chapter 5A: Architectural Governance Strip */}
       <section style={{ paddingTop: 20, paddingBottom: 'clamp(64px, 8vw, 96px)' }}>
         <div className="wrap">
           <div
@@ -929,12 +742,10 @@ export function HomePage() {
                       fontWeight: 500,
                       fontSize: 18,
                       color: 'var(--color-fg)',
-                      marginBottom: 8,
                     }}
                   >
                     {item.value}
                   </div>
-                  <p className="body-sm">{item.detail}</p>
                 </motion.div>
               );
             })}
@@ -945,8 +756,8 @@ export function HomePage() {
       {/* Chapter 5B: 4-Phase Delivery Process */}
       <Process />
 
-      {/* Chapter 6A: Broadsheet Engineering Notes with Column Scroll Parallax */}
-      <section ref={notesRef} style={{ borderTop: '1px solid var(--color-border)', overflow: 'hidden' }}>
+      {/* Chapter 6A: 2x2 Engineering Notes — Minimal 180° 3D Flip Cards */}
+      <section ref={notesRef} style={{ borderTop: '1px solid var(--color-border)', overflowX: 'clip' }}>
         <div className="wrap">
           <div
             style={{
@@ -965,7 +776,7 @@ export function HomePage() {
               <h2 className="display-lg">
                 Architecture memos &{' '}
                 <span className="serif-editorial" style={{ fontWeight: 400, color: 'var(--color-champagne)' }}>
-                  delivery playbooks.
+                  playbooks.
                 </span>
               </h2>
             </div>
@@ -983,82 +794,19 @@ export function HomePage() {
           </div>
 
           <div className="broadsheet-grid">
-            {ENGINEERING_INSIGHTS.map((note) => (
+            {ENGINEERING_INSIGHTS.map((note, idx) => (
               <div key={note.slug} className="note-parallax-card">
-                <SpotlightCard
-                  cursorLabel="READ"
-                  onClick={() => navigate(`/insights/${note.slug}`)}
-                  style={{
-                    padding: 26,
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: 18,
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: 11,
-                          letterSpacing: '0.14em',
-                          color: 'var(--color-iris-soft)',
-                        }}
-                      >
-                        {note.category}
-                      </span>
-                      <span className="body-sm" style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>
-                        {note.readTime}
-                      </span>
-                    </div>
-
-                    <h3
-                      style={{
-                        fontFamily: 'var(--font-display)',
-                        fontWeight: 500,
-                        fontSize: 18,
-                        lineHeight: 1.32,
-                        color: 'var(--color-fg)',
-                        marginBottom: 12,
-                      }}
-                    >
-                      {note.title}
-                    </h3>
-
-                    <p className="body-sm" style={{ color: 'var(--color-fg-muted)', marginBottom: 20 }}>
-                      {note.excerpt}
-                    </p>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      paddingTop: 14,
-                      borderTop: '1px solid var(--color-border)',
-                      fontSize: 13,
-                      color: 'var(--color-fg-silver)',
-                    }}
-                  >
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-fg-subtle)' }}>
-                      {note.date}
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
-                      Read Note
-                      <ArrowRight size={13} />
-                    </span>
-                  </div>
-                </SpotlightCard>
+                <FlipCard3D
+                  eyebrow={`${note.category} · ${note.readTime}`}
+                  title={note.title}
+                  watermark={`0${idx + 1}`}
+                  backSummary={note.excerpt}
+                  backPoints={note.takeaways}
+                  ctaLabel="Read Memo"
+                  cursorLabel="FLIP"
+                  minHeight="clamp(235px, 28vh, 275px)"
+                  onAction={() => navigate(`/insights/${note.slug}`)}
+                />
               </div>
             ))}
           </div>
@@ -1087,16 +835,12 @@ export function HomePage() {
           <div className="label label-iris" style={{ marginBottom: 16 }}>
             Ready To Engineer
           </div>
-          <h2 className="display-xl" style={{ marginBottom: 20 }}>
+          <h2 className="display-xl" style={{ marginBottom: 32 }}>
             Engineered to endure.{' '}
             <span className="serif-editorial" style={{ fontWeight: 400, color: 'var(--color-champagne)' }}>
               Built for what comes next.
             </span>
           </h2>
-          <p className="body-lg" style={{ maxWidth: 560, margin: '0 auto 36px' }}>
-            Share your product stage, technical constraints, or roadmap bottlenecks. We respond with an
-            architecture perspective — never an automated sales deck.
-          </p>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap' }}>
             <button

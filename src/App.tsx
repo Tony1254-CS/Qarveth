@@ -50,7 +50,7 @@ function ArchitecturalTransitionCurtain() {
             alignItems: 'center',
             justifyContent: 'center',
             gap: 18,
-            pointerEvents: 'all',
+            pointerEvents: transitionPhase === 'covering' ? 'all' : 'none',
           }}
         >
           <motion.div
@@ -112,10 +112,9 @@ function PageSwitch() {
   return (
     <motion.div
       key={path}
-      initial={{ opacity: 0, scale: 0.986, y: 16 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.56, ease: [0.16, 1, 0.3, 1] }}
-      style={{ willChange: 'transform, opacity' }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
     >
       {renderPage()}
     </motion.div>
