@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#040406"/>
+  <defs>
+    <linearGradient id="qSilverA" x1="8" y1="8" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <linearGradient id="qViolet" x1="28" y1="32" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9333EA"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+  </defs>
+  <path d="M22 10H46L54 18V38L44 48H20L10 38V22L22 10ZM23 23V37H41V23H23Z" fill="url(#qSilverA)"/>
+  <path d="M29 34H42L56 54H43L29 34Z" fill="url(#qViolet)"/>
+</svg>
