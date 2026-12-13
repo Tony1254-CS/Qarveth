@@ -17,7 +17,7 @@ export function Contact() {
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
   const [timeline, setTimeline] = useState('Starting soon');
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [copied, setCopied] = useState(false);
 
   const needs = Array.from(selectedServices).join(', ') || '—';
@@ -27,14 +27,34 @@ export function Contact() {
     e.preventDefault();
     if (!formData.name || !formData.email) return;
     setStatus('submitting');
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    setStatus('success');
-    setTimeout(() => {
-      setStatus('idle');
-      setFormData({ name: '', email: '', message: '' });
-      setSelectedServices(new Set());
-      setTimeline('Starting soon');
-    }, 3000);
+    try {
+      const response = await fetch('https://formsubmit.co/ajax/qarveth@gmail.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          scope: needs,
+          timeline,
+          message: formData.message || '—',
+          _subject: `New QARVETH Project Brief from ${formData.name}`,
+        }),
+      });
+      if (!response.ok) throw new Error('Failed to send');
+      setStatus('success');
+      setTimeout(() => {
+        setStatus('idle');
+        setFormData({ name: '', email: '', message: '' });
+        setSelectedServices(new Set());
+        setTimeline('Starting soon');
+      }, 3000);
+    } catch {
+      setStatus('error');
+      setTimeout(() => setStatus('idle'), 4000);
+    }
   };
 
   const copyBrief = async () => {
@@ -67,9 +87,9 @@ export function Contact() {
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <a href="mailto:hello@qarveth.com" style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--color-fg-silver)', fontSize: 15 }}>
+              <a href="mailto:qarveth@gmail.com" style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--color-fg-silver)', fontSize: 15 }}>
                 <Mail size={16} style={{ color: 'var(--color-iris-soft)' }} />
-                hello@qarveth.com
+                qarveth@gmail.com
               </a>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--color-fg-muted)', fontSize: 15 }}>
                 <MapPin size={16} style={{ color: 'var(--color-iris-soft)' }} />
