@@ -1,3 +1,71 @@
+export interface CompanyContactInfo {
+  email: string;
+  address: string;
+  mapsUrl: string;
+  timezone: string;
+}
+
+export const COMPANY_CONTACT: CompanyContactInfo = {
+  email: 'qarveth@gmail.com',
+  address: 'House # 54/B, Road # 5A, Block # E, Bashundhara R/A, Dhaka (Near Evercare Hospital)',
+  mapsUrl: 'https://maps.app.goo.gl/JrkXvs4dPHq8XciW8',
+  timezone: 'GMT+6 (Asia/Dhaka)',
+};
+
+export interface ProjectBriefPayload {
+  name: string;
+  email: string;
+  organization?: string;
+  stage?: string;
+  scope: string;
+  compliance?: string;
+  timeline: string;
+  message?: string;
+  brief: string;
+  subject?: string;
+}
+
+const DEFAULT_WEB3FORMS_ACCESS_KEY = '4f76d07b-effa-46e1-b11a-e6820905b02d';
+
+/** Sends a project brief submission to QARVETH's inbox via Web3Forms. */
+export async function submitProjectBrief(payload: ProjectBriefPayload): Promise<void> {
+  const accessKey =
+    import.meta.env.VITE_WEB3FORMS_ACCESS_KEY?.trim() || DEFAULT_WEB3FORMS_ACCESS_KEY;
+
+  let response: Response;
+  try {
+    response = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        access_key: accessKey,
+        from_name: 'QARVETH Website',
+        name: payload.name,
+        email: payload.email,
+        replyto: payload.email,
+        subject: payload.subject ?? `New QARVETH Project Brief from ${payload.name}`,
+        ...(payload.organization ? { organization: payload.organization } : {}),
+        ...(payload.stage ? { stage: payload.stage } : {}),
+        scope: payload.scope,
+        ...(payload.compliance ? { compliance: payload.compliance } : {}),
+        timeline: payload.timeline,
+        message: payload.message || '—',
+        brief: payload.brief,
+      }),
+    });
+  } catch {
+    throw new Error('Network error while sending the brief. Please check your connection and try again.');
+  }
+
+  const data = (await response.json().catch(() => null)) as { success?: boolean; message?: string } | null;
+  if (!response.ok || !data?.success) {
+    throw new Error(data?.message || 'Failed to send project brief.');
+  }
+}
+
 export interface ServicePractice {
   slug: string;
   num: string;

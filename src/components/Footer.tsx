@@ -5,8 +5,15 @@ import { motion } from 'framer-motion';
 import { Mail, Globe, ArrowUpRight } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { useRouter } from '../router';
+import { COMPANY_CONTACT } from '../data/firmData';
 
-const FOOTER_LINKS = {
+interface FooterLinkItem {
+  label: string;
+  route: string | null;
+  href?: string;
+}
+
+const FOOTER_LINKS: Record<string, FooterLinkItem[]> = {
   Practices: [
     { label: 'Software Engineering', route: '/services/software-engineering' },
     { label: 'Applied AI Systems', route: '/services/applied-ai' },
@@ -22,8 +29,9 @@ const FOOTER_LINKS = {
     { label: 'Scope Configurator', route: '/contact' },
   ],
   Location: [
-    { label: 'Dhaka, Bangladesh (GMT+6)', route: null },
-    { label: 'Bangladesh first, selectively international', route: null },
+    { label: COMPANY_CONTACT.address, route: null, href: COMPANY_CONTACT.mapsUrl },
+    { label: COMPANY_CONTACT.timezone, route: null },
+    { label: COMPANY_CONTACT.email, route: null, href: `mailto:${COMPANY_CONTACT.email}` },
   ],
 };
 
@@ -50,7 +58,7 @@ const SOCIAL_LINKS = [
   { icon: ArrowUpRight, href: 'https://x.com/qarveth', label: 'X' },
   { icon: LinkedinIcon, href: 'https://linkedin.com/company/qarveth', label: 'LinkedIn' },
   { icon: FacebookIcon, href: 'https://www.facebook.com/share/1BSfSgaht4/', label: 'Facebook' },
-  { icon: Mail, href: 'mailto:qarveth@gmail.com', label: 'Email' },
+  { icon: Mail, href: `mailto:${COMPANY_CONTACT.email}`, label: 'Email' },
   { icon: Globe, href: 'https://qarveth.vercel.app/', label: 'Website' },
 ];
 
@@ -140,6 +148,22 @@ export function Footer() {
                       padding: '5px 0',
                       color: 'var(--color-fg-muted)',
                       fontSize: 14,
+                    }}
+                  >
+                    {link.label}
+                  </a>
+                ) : link.href ? (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target={link.href.startsWith('http') ? '_blank' : undefined}
+                    rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                    style={{
+                      display: 'block',
+                      padding: '5px 0',
+                      color: 'var(--color-fg-muted)',
+                      fontSize: 14,
+                      lineHeight: 1.5,
                     }}
                   >
                     {link.label}
