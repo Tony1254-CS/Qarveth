@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, MapPin, Globe, ArrowRight, ArrowUpRight, Check, Loader2, Shield } from 'lucide-react';
+import { ArrowRight, Check, Loader2, Shield } from 'lucide-react';
 import { SpotlightCard } from '../components/SpotlightCard';
+import { StudioContactInfo } from '../components/StudioContactInfo';
 import { COMPANY_CONTACT, submitProjectBrief } from '../data/firmData';
 
 const SERVICES = [
@@ -107,28 +108,7 @@ Context: ${formData.message || '—'}`;
               </ol>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <a href={`mailto:${COMPANY_CONTACT.email}`} style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--color-fg-silver)', fontSize: 15 }}>
-                <Mail size={16} style={{ color: 'var(--color-iris-soft)', flexShrink: 0 }} />
-                {COMPANY_CONTACT.email}
-              </a>
-              <a
-                href={COMPANY_CONTACT.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ display: 'flex', alignItems: 'flex-start', gap: 12, color: 'var(--color-fg-muted)', fontSize: 15, lineHeight: 1.5 }}
-              >
-                <MapPin size={16} style={{ color: 'var(--color-iris-soft)', flexShrink: 0, marginTop: 3 }} />
-                <span>
-                  {COMPANY_CONTACT.address}{' '}
-                  <ArrowUpRight size={14} style={{ display: 'inline', verticalAlign: 'middle', color: 'var(--color-iris-soft)' }} />
-                </span>
-              </a>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--color-fg-muted)', fontSize: 15 }}>
-                <Globe size={16} style={{ color: 'var(--color-iris-soft)', flexShrink: 0 }} />
-                {COMPANY_CONTACT.timezone}
-              </div>
-            </div>
+            <StudioContactInfo gap={14} />
           </div>
 
           <SpotlightCard style={{ padding: 'clamp(24px, 3.5vw, 42px)' }} tilt={false}>
