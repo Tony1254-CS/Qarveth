@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Mail, Globe, ArrowUpRight } from 'lucide-react';
+import { Mail, Globe, ArrowUpRight, MapPin } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { useRouter } from '../router';
 import { COMPANY_CONTACT } from '../data/firmData';
@@ -11,6 +11,8 @@ interface FooterLinkItem {
   label: string;
   route: string | null;
   href?: string;
+  isMap?: boolean;
+  isEmail?: boolean;
 }
 
 const FOOTER_LINKS: Record<string, FooterLinkItem[]> = {
@@ -29,9 +31,9 @@ const FOOTER_LINKS: Record<string, FooterLinkItem[]> = {
     { label: 'Scope Configurator', route: '/contact' },
   ],
   Location: [
-    { label: COMPANY_CONTACT.address, route: null, href: COMPANY_CONTACT.mapsUrl },
+    { label: COMPANY_CONTACT.address, route: null, href: COMPANY_CONTACT.mapsUrl, isMap: true },
     { label: COMPANY_CONTACT.timezone, route: null },
-    { label: COMPANY_CONTACT.email, route: null, href: `mailto:${COMPANY_CONTACT.email}` },
+    { label: COMPANY_CONTACT.email, route: null, href: `mailto:${COMPANY_CONTACT.email}`, isEmail: true },
   ],
 };
 
@@ -152,21 +154,49 @@ export function Footer() {
                   >
                     {link.label}
                   </a>
+                ) : link.isMap && link.href ? (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="location-link-block"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      gap: 8,
+                      padding: '5px 0 8px',
+                      fontSize: 14,
+                      lineHeight: 1.55,
+                    }}
+                  >
+                    <span className="location-address">{link.label}</span>
+                    <span className="location-map-pill">
+                      <MapPin size={12} />
+                      <span>View on Google Maps</span>
+                      <ArrowUpRight size={12} className="location-arrow" />
+                    </span>
+                  </a>
                 ) : link.href ? (
                   <a
                     key={link.label}
                     href={link.href}
                     target={link.href.startsWith('http') ? '_blank' : undefined}
                     rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                    className="footer-contact-link"
                     style={{
-                      display: 'block',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
                       padding: '5px 0',
-                      color: 'var(--color-fg-muted)',
+                      color: 'var(--color-fg-silver)',
                       fontSize: 14,
                       lineHeight: 1.5,
                     }}
                   >
-                    {link.label}
+                    {link.isEmail && <Mail size={13} style={{ color: 'var(--color-iris-soft)', flexShrink: 0 }} />}
+                    <span>{link.label}</span>
                   </a>
                 ) : (
                   <span
