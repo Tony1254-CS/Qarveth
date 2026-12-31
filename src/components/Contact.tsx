@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, MapPin, Globe, ArrowRight, Check, Loader2 } from 'lucide-react';
+import { Mail, MapPin, Globe, ArrowRight, ArrowUpRight, Check, Loader2 } from 'lucide-react';
 import { SpotlightCard } from './SpotlightCard';
+import { COMPANY_CONTACT, submitProjectBrief } from '../data/firmData';
 
 const SERVICES = [
   'Software Engineering',
@@ -18,6 +19,7 @@ export function Contact() {
   const [timeline, setTimeline] = useState('Starting soon');
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
   const [copied, setCopied] = useState(false);
 
   const needs = Array.from(selectedServices).join(', ') || '—';
@@ -27,23 +29,17 @@ export function Contact() {
     e.preventDefault();
     if (!formData.name || !formData.email) return;
     setStatus('submitting');
+    setErrorMessage('');
     try {
-      const response = await fetch('https://formsubmit.co/ajax/qarveth@gmail.com', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          scope: needs,
-          timeline,
-          message: formData.message || '—',
-          _subject: `New QARVETH Project Brief from ${formData.name}`,
-        }),
+      await submitProjectBrief({
+        name: formData.name,
+        email: formData.email,
+        scope: needs,
+        timeline,
+        message: formData.message,
+        brief,
+        subject: `New QARVETH Project Brief from ${formData.name}`,
       });
-      if (!response.ok) throw new Error('Failed to send');
       setStatus('success');
       setTimeout(() => {
         setStatus('idle');
@@ -51,9 +47,12 @@ export function Contact() {
         setSelectedServices(new Set());
         setTimeline('Starting soon');
       }, 3000);
-    } catch {
+    } catch (error) {
       setStatus('error');
-      setTimeout(() => setStatus('idle'), 4000);
+      setErrorMessage(
+        error instanceof Error ? error.message : 'Failed to send brief automatically.'
+      );
+      setTimeout(() => setStatus('idle'), 5000);
     }
   };
 
@@ -87,17 +86,25 @@ export function Contact() {
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <a href="mailto:qarveth@gmail.com" style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--color-fg-silver)', fontSize: 15 }}>
-                <Mail size={16} style={{ color: 'var(--color-iris-soft)' }} />
-                qarveth@gmail.com
+              <a href={`mailto:${COMPANY_CONTACT.email}`} style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--color-fg-silver)', fontSize: 15 }}>
+                <Mail size={16} style={{ color: 'var(--color-iris-soft)', flexShrink: 0 }} />
+                {COMPANY_CONTACT.email}
+              </a>
+              <a
+                href={COMPANY_CONTACT.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: 'flex', alignItems: 'flex-start', gap: 12, color: 'var(--color-fg-muted)', fontSize: 15, lineHeight: 1.5 }}
+              >
+                <MapPin size={16} style={{ color: 'var(--color-iris-soft)', flexShrink: 0, marginTop: 3 }} />
+                <span>
+                  {COMPANY_CONTACT.address}{' '}
+                  <ArrowUpRight size={14} style={{ display: 'inline', verticalAlign: 'middle', color: 'var(--color-iris-soft)' }} />
+                </span>
               </a>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--color-fg-muted)', fontSize: 15 }}>
-                <MapPin size={16} style={{ color: 'var(--color-iris-soft)' }} />
-                Dhaka, Bangladesh
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--color-fg-muted)', fontSize: 15 }}>
-                <Globe size={16} style={{ color: 'var(--color-iris-soft)' }} />
-                GMT+6 (Asia/Dhaka)
+                <Globe size={16} style={{ color: 'var(--color-iris-soft)', flexShrink: 0 }} />
+                {COMPANY_CONTACT.timezone}
               </div>
             </div>
           </div>
@@ -210,7 +217,7 @@ export function Contact() {
                   background: 'rgba(10, 11, 15, 0.55)',
                 }}
               >
-                {status === 'success' ? "✓ Brief prepared. You can also email hello@qarveth.com directly." : brief}
+                {status === 'success' ? `✓ Brief sent to ${COMPANY_CONTACT.email}.` : brief}
               </div>
 
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -259,7 +266,33 @@ export function Contact() {
                     color: 'var(--color-fg)',
                   }}
                 >
-                  Thank you — your brief has been logged locally. Feel free to copy it or reach us at hello@qarveth.com.
+                  Thank you — your brief has been sent to{' '}
+                  <a href={`mailto:${COMPANY_CONTACT.email}`} style={{ textDecoration: 'underline', color: 'var(--color-iris-soft)' }}>
+                    {COMPANY_CONTACT.email}
+                  </a>
+                  .
+                </motion.div>
+              )}
+              {status === 'error' && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  style={{
+                    marginTop: 20,
+                    padding: 16,
+                    borderRadius: 'var(--radius-md)',
+                    background: 'rgba(239, 68, 68, 0.12)',
+                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    fontSize: 14,
+                    color: 'var(--color-fg)',
+                  }}
+                >
+                  {errorMessage || 'Could not send automatically.'} Feel free to copy the brief or email{' '}
+                  <a href={`mailto:${COMPANY_CONTACT.email}?subject=${encodeURIComponent('QARVETH Project Brief')}&body=${encodeURIComponent(brief)}`} style={{ textDecoration: 'underline', color: 'var(--color-iris-soft)' }}>
+                    {COMPANY_CONTACT.email}
+                  </a>
+                  .
                 </motion.div>
               )}
             </AnimatePresence>
